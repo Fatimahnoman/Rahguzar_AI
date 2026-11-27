@@ -32,6 +32,16 @@ def test_graph_and_csv_generation(router: FloodRouter) -> None:
     assert water_data.groupby("scenario_id")["underpass_id"].nunique().eq(5).all()
 
 
+def test_every_underpass_maps_to_road_edges(router: FloodRouter) -> None:
+    for underpass in UNDERPASSES:
+        edges = router.get_affected_edges(
+            underpass["lat"],
+            underpass["lon"],
+            underpass["block_radius_m"],
+        )
+        assert edges, f"{underpass['underpass_id']} has no mapped road edges"
+
+
 def test_exact_30cm_threshold_boundary(router: FloodRouter) -> None:
     underpass = UNDERPASSES[1]
     near_threshold = UnderpassSensor(
@@ -66,6 +76,37 @@ def test_exact_30cm_threshold_boundary(router: FloodRouter) -> None:
         and closed_graph[u][v][key]["flood_status"] == "CLOSED"
         for u, v, key in affected
     )
+
+
+def test_drigh_road_closure_reroutes_ambulance(router: FloodRouter) -> None:
+    underpass = UNDERPASSES[0]
+    sensor = UnderpassSensor(
+        underpass_id=underpass["underpass_id"],
+        name=underpass["underpass_name"],
+        lat=underpass["lat"],
+        lon=underpass["lon"],
+        water_depth_cm=30.0,
+        drainage_factor=underpass["drainage_factor"],
+        block_radius_m=underpass["block_radius_m"],
+    )
+    affected = router.get_affected_edges(
+        sensor.lat,
+        sensor.lon,
+        sensor.block_radius_m,
+    )
+    weighted_graph, _ = router.build_weighted_graph([sensor])
+    assert affected
+    assert all(
+        weighted_graph[u][v][key]["weight"] == float("inf")
+        for u, v, key in affected
+    )
+
+    result = router.find_safe_route(
+        sensors=[sensor],
+        allow_hospital_failover=False,
+    )
+    assert result.is_rerouted
+    assert result.route_status == "SAFE_REROUTED"
 
 
 def test_dry_scenario_uses_direct_corridor(router: FloodRouter) -> None:

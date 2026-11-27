@@ -17,8 +17,8 @@ UNDERPASSES = [
     {
         "underpass_id": "UP-01",
         "underpass_name": "Drigh Road Underpass (Shahrah-e-Faisal)",
-        "lat": 24.8812,
-        "lon": 67.1188,
+        "lat": 24.8870853,
+        "lon": 67.1253538,
         "drainage_factor": 0.85,
         "block_radius_m": 130,
     },

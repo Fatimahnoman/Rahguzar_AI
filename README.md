@@ -27,6 +27,8 @@ python scripts\generate_flood_data.py --live
 
 The optional live request uses the free Open-Meteo forecast endpoint and preserves the deterministic scenarios if the request fails.
 
+UP-01 is anchored to the midpoint of [OSM way 639477372](https://www.openstreetmap.org/way/639477372), tagged `tunnel=yes` and named Shaheed Munawar Suharwardi Underpass. This is also known as the Drigh Road Underpass ([reference](https://www.zameen.com/blog/underway-mega-projects-developments-karachi.html)). Keeping the configured 130 m closure radius aligned with this mapped underpass avoids expanding it to cover the prior mismatched point.
+
 ## Routing model
 
 For rainfall \(R\) and underpass drainage factor \(\beta_i\), simulated water depth is:
