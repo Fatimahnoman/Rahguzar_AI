@@ -1,0 +1,53 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          67.0482,
+          24.8505
+        ]
+      },
+      "properties": {
+        "id": "HOSP-01",
+        "name": "Jinnah Postgraduate Medical Centre (JPMC)",
+        "amenity": "hospital",
+        "source": "verified"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          67.0747,
+          24.8918
+        ]
+      },
+      "properties": {
+        "id": "HOSP-02",
+        "name": "Aga Khan University Hospital (AKUH)",
+        "amenity": "hospital",
+        "source": "verified"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          67.0678,
+          24.8925
+        ]
+      },
+      "properties": {
+        "id": "HOSP-03",
+        "name": "Liaquat National Hospital (LNH)",
+        "amenity": "hospital",
+        "source": "verified"
+      }
+    }
+  ]
+}

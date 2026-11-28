@@ -1,0 +1,26 @@
+scenario_id,timestamp,rainfall_mm,underpass_id,underpass_name,lat,lon,drainage_factor,block_radius_m,water_depth_cm,threshold_cm,status
+dry_normal,2025-06-01T00:00:00+00:00,0.0,UP-01,Drigh Road Underpass (Shahrah-e-Faisal),24.8870853,67.1253538,0.85,130,0.0,30.0,CLEAR
+dry_normal,2025-06-01T00:00:00+00:00,0.0,UP-02,Karsaz Underpass (Shahrah-e-Faisal / Habib Ibrahim Rd),24.8726,67.0908,0.9,130,0.0,30.0,CLEAR
+dry_normal,2025-06-01T00:00:00+00:00,0.0,UP-03,Shaheed-e-Millat Underpass (Tariq Rd Link),24.8758,67.0655,0.8,110,0.0,30.0,CLEAR
+dry_normal,2025-06-01T00:00:00+00:00,0.0,UP-04,Nursery / PECHS Low-Lying Depression,24.8618,67.0652,0.75,120,0.0,30.0,CLEAR
+dry_normal,2025-06-01T00:00:00+00:00,0.0,UP-05,Baloch Colony Flyover Underpass,24.8655,67.0762,0.7,110,0.0,30.0,CLEAR
+light_shower,2025-06-01T00:00:00+00:00,20.0,UP-01,Drigh Road Underpass (Shahrah-e-Faisal),24.8870853,67.1253538,0.85,130,17.0,30.0,CAUTION
+light_shower,2025-06-01T00:00:00+00:00,20.0,UP-02,Karsaz Underpass (Shahrah-e-Faisal / Habib Ibrahim Rd),24.8726,67.0908,0.9,130,18.0,30.0,CAUTION
+light_shower,2025-06-01T00:00:00+00:00,20.0,UP-03,Shaheed-e-Millat Underpass (Tariq Rd Link),24.8758,67.0655,0.8,110,16.0,30.0,CAUTION
+light_shower,2025-06-01T00:00:00+00:00,20.0,UP-04,Nursery / PECHS Low-Lying Depression,24.8618,67.0652,0.75,120,15.0,30.0,CAUTION
+light_shower,2025-06-01T00:00:00+00:00,20.0,UP-05,Baloch Colony Flyover Underpass,24.8655,67.0762,0.7,110,14.0,30.0,CLEAR
+moderate_monsoon,2025-06-01T00:00:00+00:00,35.0,UP-01,Drigh Road Underpass (Shahrah-e-Faisal),24.8870853,67.1253538,0.85,130,29.8,30.0,CAUTION
+moderate_monsoon,2025-06-01T00:00:00+00:00,35.0,UP-02,Karsaz Underpass (Shahrah-e-Faisal / Habib Ibrahim Rd),24.8726,67.0908,0.9,130,31.5,30.0,CLOSED
+moderate_monsoon,2025-06-01T00:00:00+00:00,35.0,UP-03,Shaheed-e-Millat Underpass (Tariq Rd Link),24.8758,67.0655,0.8,110,28.0,30.0,CAUTION
+moderate_monsoon,2025-06-01T00:00:00+00:00,35.0,UP-04,Nursery / PECHS Low-Lying Depression,24.8618,67.0652,0.75,120,26.2,30.0,CAUTION
+moderate_monsoon,2025-06-01T00:00:00+00:00,35.0,UP-05,Baloch Colony Flyover Underpass,24.8655,67.0762,0.7,110,24.5,30.0,CAUTION
+heavy_monsoon,2025-06-01T00:00:00+00:00,65.0,UP-01,Drigh Road Underpass (Shahrah-e-Faisal),24.8870853,67.1253538,0.85,130,55.2,30.0,CLOSED
+heavy_monsoon,2025-06-01T00:00:00+00:00,65.0,UP-02,Karsaz Underpass (Shahrah-e-Faisal / Habib Ibrahim Rd),24.8726,67.0908,0.9,130,58.5,30.0,CLOSED
+heavy_monsoon,2025-06-01T00:00:00+00:00,65.0,UP-03,Shaheed-e-Millat Underpass (Tariq Rd Link),24.8758,67.0655,0.8,110,52.0,30.0,CLOSED
+heavy_monsoon,2025-06-01T00:00:00+00:00,65.0,UP-04,Nursery / PECHS Low-Lying Depression,24.8618,67.0652,0.75,120,48.8,30.0,CLOSED
+heavy_monsoon,2025-06-01T00:00:00+00:00,65.0,UP-05,Baloch Colony Flyover Underpass,24.8655,67.0762,0.7,110,45.5,30.0,CLOSED
+extreme_cloudburst,2025-06-01T00:00:00+00:00,100.0,UP-01,Drigh Road Underpass (Shahrah-e-Faisal),24.8870853,67.1253538,0.85,130,85.0,30.0,CLOSED
+extreme_cloudburst,2025-06-01T00:00:00+00:00,100.0,UP-02,Karsaz Underpass (Shahrah-e-Faisal / Habib Ibrahim Rd),24.8726,67.0908,0.9,130,90.0,30.0,CLOSED
+extreme_cloudburst,2025-06-01T00:00:00+00:00,100.0,UP-03,Shaheed-e-Millat Underpass (Tariq Rd Link),24.8758,67.0655,0.8,110,80.0,30.0,CLOSED
+extreme_cloudburst,2025-06-01T00:00:00+00:00,100.0,UP-04,Nursery / PECHS Low-Lying Depression,24.8618,67.0652,0.75,120,75.0,30.0,CLOSED
+extreme_cloudburst,2025-06-01T00:00:00+00:00,100.0,UP-05,Baloch Colony Flyover Underpass,24.8655,67.0762,0.7,110,70.0,30.0,CLOSED
