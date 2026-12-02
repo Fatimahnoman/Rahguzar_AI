@@ -1,0 +1,62 @@
+[
+  {
+    "id": "stop_1",
+    "name": "Star Gate Bus Stop",
+    "lat": 24.895493,
+    "lon": 67.154977,
+    "image": "data/bus_stops_compressed/stop1.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": true,
+    "has_street_light": true,
+    "has_wheelchair_ramp": false,
+    "low_traffic": false
+  },
+  {
+    "id": "stop_2",
+    "name": "Colony Gate Bus Stop",
+    "lat": 24.887194371961293,
+    "lon":  67.14967376567351,
+    "image": "data/bus_stops_compressed/stop2.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": false,
+    "has_street_light": true,
+    "has_wheelchair_ramp": false,
+    "low_traffic": false
+  },
+  {
+    "id": "stop_3",
+    "name": "Natha Khan Bus Stop",
+    "lat": 24.886840038455787,
+    "lon":  67.14308645218036,
+    "image": "data/bus_stops_compressed/stop3.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": false,
+    "has_street_light": false,
+    "has_wheelchair_ramp": false,
+    "low_traffic": true
+  },
+  {
+    "id": "stop_4",
+    "name": "Drigh Road Bus Stop",
+    "lat": 24.88716809160626, 
+    "lon": 67.12829935033038,
+    "image": "data/bus_stops_compressed/stop4.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": false,
+    "has_street_light": true,
+    "has_wheelchair_ramp": false,
+    "low_traffic": false
+  },
+  {
+    "id": "stop_5",
+    "name": "Laal Kothi Bus Stop",
+    "lat": 24.862615470989375, 
+    "lon": 67.06967712149384,
+    "image": "data/bus_stops_compressed/stop5.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": false,
+    "has_street_light": true,
+    "has_wheelchair_ramp": true,
+    "low_traffic": false
+  }
+]

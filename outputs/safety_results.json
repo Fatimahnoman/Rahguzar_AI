@@ -1,0 +1,146 @@
+[
+  {
+    "id": "stop_1",
+    "name": "Star Gate Bus Stop",
+    "lat": 24.895493,
+    "lon": 67.154977,
+    "image": "data/bus_stops_compressed/stop1.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": true,
+    "brightness_proxy": 123.9,
+    "before_score": 60,
+    "after_score": 100,
+    "score_type": "manual_flag_based",
+    "recommendations": [
+      "Provide an accessible wheelchair ramp",
+      "Assess traffic calming and crossing safety"
+    ],
+    "activity": {
+      "object_counts": {
+        "person": 1,
+        "car": 2,
+        "bus": 0,
+        "motorcycle": 0,
+        "truck": 1
+      },
+      "vehicle_count": 3,
+      "detection_model": "yolov8n",
+      "confidence_threshold": 0.4
+    }
+  },
+  {
+    "id": "stop_2",
+    "name": "Colony Gate Bus Stop",
+    "lat": 24.887194371961293,
+    "lon": 67.14967376567351,
+    "image": "data/bus_stops_compressed/stop2.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": false,
+    "brightness_proxy": 108.2,
+    "before_score": 60,
+    "after_score": 100,
+    "score_type": "manual_flag_based",
+    "recommendations": [
+      "Provide an accessible wheelchair ramp",
+      "Assess traffic calming and crossing safety"
+    ],
+    "activity": {
+      "object_counts": {
+        "person": 0,
+        "car": 0,
+        "bus": 0,
+        "motorcycle": 0,
+        "truck": 0
+      },
+      "vehicle_count": 0,
+      "detection_model": "yolov8n",
+      "confidence_threshold": 0.4
+    }
+  },
+  {
+    "id": "stop_3",
+    "name": "Natha Khan Bus Stop",
+    "lat": 24.886840038455787,
+    "lon": 67.14308645218036,
+    "image": "data/bus_stops_compressed/stop3.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": false,
+    "brightness_proxy": 104.0,
+    "before_score": 45,
+    "after_score": 100,
+    "score_type": "manual_flag_based",
+    "recommendations": [
+      "Install suitable pedestrian lighting",
+      "Provide an accessible wheelchair ramp"
+    ],
+    "activity": {
+      "object_counts": {
+        "person": 6,
+        "car": 13,
+        "bus": 0,
+        "motorcycle": 0,
+        "truck": 0
+      },
+      "vehicle_count": 13,
+      "detection_model": "yolov8n",
+      "confidence_threshold": 0.4
+    }
+  },
+  {
+    "id": "stop_4",
+    "name": "Drigh Road Bus Stop",
+    "lat": 24.88716809160626,
+    "lon": 67.12829935033038,
+    "image": "data/bus_stops_compressed/stop4.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": false,
+    "brightness_proxy": 135.9,
+    "before_score": 60,
+    "after_score": 100,
+    "score_type": "manual_flag_based",
+    "recommendations": [
+      "Provide an accessible wheelchair ramp",
+      "Assess traffic calming and crossing safety"
+    ],
+    "activity": {
+      "object_counts": {
+        "person": 0,
+        "car": 5,
+        "bus": 1,
+        "motorcycle": 0,
+        "truck": 1
+      },
+      "vehicle_count": 7,
+      "detection_model": "yolov8n",
+      "confidence_threshold": 0.4
+    }
+  },
+  {
+    "id": "stop_5",
+    "name": "Laal Kothi Bus Stop",
+    "lat": 24.862615470989375,
+    "lon": 67.06967712149384,
+    "image": "data/bus_stops_compressed/stop5.jpg",
+    "has_pedestrian_overpass": true,
+    "has_zebra_crossing": false,
+    "brightness_proxy": 59.1,
+    "before_score": 85,
+    "after_score": 100,
+    "score_type": "manual_flag_based",
+    "recommendations": [
+      "Assess traffic calming and crossing safety"
+    ],
+    "activity": {
+      "object_counts": {
+        "person": 2,
+        "car": 0,
+        "bus": 0,
+        "motorcycle": 0,
+        "truck": 0
+      },
+      "vehicle_count": 0,
+      "detection_model": "yolov8n",
+      "confidence_threshold": 0.4
+    }
+  }
+]
