@@ -1,0 +1,76 @@
+{
+  "module": "vision_road_audit",
+  "corridor": "Shahrah-e-Faisal Emergency & Transit Corridor, Karachi",
+  "potholes": [
+    {
+      "id": "road_1",
+      "road_name": "Shahrah-e-Faisal - JPMC Emergency Approach",
+      "lat": 24.8607,
+      "lon": 67.058,
+      "image": "data/potholes/road1.jpg",
+      "annotated_image": "outputs/pothole_annotated/road1.jpg",
+      "detected_anomalies": 4,
+      "surface_damage_pct": 6.1,
+      "traffic_exposure_count": 0,
+      "priority_score": 64,
+      "severity": "HIGH",
+      "recommended_action": "Schedule urgent patching within 48 hours and add temporary warning signage; prioritize as an ambulance access route"
+    },
+    {
+      "id": "road_3",
+      "road_name": "Shahrah-e-Faisal - Drigh Road Transit Interchange",
+      "lat": 24.8872,
+      "lon": 67.1283,
+      "image": "data/potholes/road3.jpg",
+      "annotated_image": "outputs/pothole_annotated/road3.jpg",
+      "detected_anomalies": 5,
+      "surface_damage_pct": 6.29,
+      "traffic_exposure_count": 0,
+      "priority_score": 55,
+      "severity": "MODERATE",
+      "recommended_action": "Plan routine pothole repair and re-inspect after the next rainfall"
+    },
+    {
+      "id": "road_5",
+      "road_name": "Shahrah-e-Faisal - Karsaz School Zone",
+      "lat": 24.8825,
+      "lon": 67.132,
+      "image": "data/potholes/road5.jpg",
+      "annotated_image": "outputs/pothole_annotated/road5.jpg",
+      "detected_anomalies": 4,
+      "surface_damage_pct": 5.78,
+      "traffic_exposure_count": 0,
+      "priority_score": 53,
+      "severity": "MODERATE",
+      "recommended_action": "Plan routine pothole repair and re-inspect after the next rainfall"
+    },
+    {
+      "id": "road_4",
+      "road_name": "Shahrah-e-Faisal - Natha Khan Hospital Corridor",
+      "lat": 24.8868,
+      "lon": 67.1431,
+      "image": "data/potholes/road4.jpg",
+      "annotated_image": "outputs/pothole_annotated/road4.jpg",
+      "detected_anomalies": 3,
+      "surface_damage_pct": 2.69,
+      "traffic_exposure_count": 0,
+      "priority_score": 46,
+      "severity": "MODERATE",
+      "recommended_action": "Plan routine pothole repair and re-inspect after the next rainfall"
+    },
+    {
+      "id": "road_2",
+      "road_name": "Shahrah-e-Faisal - Aga Khan Hospital Approach",
+      "lat": 24.8913,
+      "lon": 67.0745,
+      "image": "data/potholes/road2.jpg",
+      "annotated_image": "outputs/pothole_annotated/road2.jpg",
+      "detected_anomalies": 2,
+      "surface_damage_pct": 1.2,
+      "traffic_exposure_count": 0,
+      "priority_score": 35,
+      "severity": "LOW",
+      "recommended_action": "Monitor surface condition and include in the next maintenance cycle"
+    }
+  ]
+}
