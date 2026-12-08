@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import logging
 import math
+import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -27,6 +29,19 @@ from scripts.fetch_osm_data import (
 from scripts.generate_flood_data import DATA_PATH, SCENARIOS, UNDERPASSES, generate_flood_data
 
 LOGGER = logging.getLogger(__name__)
+
+
+def _synchronized(method):
+    """Serialize methods that mutate the router's reusable working graph."""
+
+    @functools.wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self._route_lock:
+            return method(self, *args, **kwargs)
+
+    return wrapped
+
+
 DEFAULT_ORIGIN = (24.8825, 67.1320)
 DEFAULT_DESTINATION = (24.8505, 67.0482)
 THRESHOLD_CM = 30.0
@@ -128,6 +143,13 @@ class FloodRouter:
         if not self.base_graph:
             raise ValueError(f"The cached road graph is empty: {self.graph_path}")
         self._prepare_edge_index()
+        self._working_graph = self.base_graph.copy()
+        for _, _, _, data in self._working_graph.edges(keys=True, data=True):
+            data["weight"] = float(data.get("travel_time", 10.0))
+            data["flood_status"] = "CLEAR"
+        self._modified_edges: set[tuple[Any, Any, Any]] = set()
+        self._baseline_cache: dict[tuple[Any, Any], tuple[list[Any], list[list[float]], float, float]] = {}
+        self._route_lock = threading.Lock()
 
     def _prepare_edge_index(self) -> None:
         self._node_ids = list(self.base_graph.nodes)
@@ -199,15 +221,24 @@ class FloodRouter:
             for index in np.flatnonzero(within_radius)
         ]
 
-    def build_weighted_graph(
+    def _apply_flood_weights(
         self,
+        graph: nx.MultiDiGraph,
         sensors: list[UnderpassSensor],
-    ) -> tuple[nx.MultiDiGraph, int]:
-        """Apply slowdown multipliers and infinite weights at closed underpasses."""
-        graph = self.base_graph.copy()
-        for _, _, _, data in graph.edges(keys=True, data=True):
-            data["weight"] = float(data.get("travel_time", 10.0))
-            data["flood_status"] = "CLEAR"
+        modified_edges: set[tuple[Any, Any, Any]] | None = None,
+    ) -> tuple[set[tuple[Any, Any, Any]], set[tuple[Any, Any, Any]], set[tuple[Any, Any, Any]]]:
+        """Apply sensor weights to a graph, resetting only previously modified edges."""
+        if modified_edges is None:
+            for _, _, _, data in graph.edges(keys=True, data=True):
+                data["weight"] = float(data.get("travel_time", 10.0))
+                data["flood_status"] = "CLEAR"
+            modified_edges = set()
+        else:
+            for u, v, key in modified_edges:
+                data = graph[u][v][key]
+                data["weight"] = float(data.get("travel_time", 10.0))
+                data["flood_status"] = "CLEAR"
+            modified_edges.clear()
 
         affected_edges: set[tuple[Any, Any, Any]] = set()
         closed_edges: set[tuple[Any, Any, Any]] = set()
@@ -233,6 +264,16 @@ class FloodRouter:
                         base_time = float(data.get("travel_time", 10.0))
                         data["weight"] = max(data["weight"], base_time * penalty)
                         data["flood_status"] = "CAUTION"
+        modified_edges.update(affected_edges)
+        return affected_edges, closed_edges, modified_edges
+
+    def build_weighted_graph(
+        self,
+        sensors: list[UnderpassSensor],
+    ) -> tuple[nx.MultiDiGraph, int]:
+        """Return an independent flood-weighted copy of the road graph."""
+        graph = self.base_graph.copy()
+        affected_edges, _, _ = self._apply_flood_weights(graph, sensors)
         return graph, len(affected_edges)
 
     @staticmethod
@@ -329,6 +370,7 @@ class FloodRouter:
             categories[sensor.status].append(asdict(sensor))
         return categories["CLOSED"], categories["CAUTION"], categories["CLEAR"]
 
+    @_synchronized
     def find_safe_route(
         self,
         origin: tuple[float, float] | dict[str, Any] = DEFAULT_ORIGIN,
@@ -344,64 +386,78 @@ class FloodRouter:
         destination_info = self._location(destination, "destination")
         origin_node = self._nearest_node(self.base_graph, origin_info)
         baseline_destination_node = self._nearest_node(self.base_graph, destination_info)
-        baseline_nodes = nx.shortest_path(
-            self.base_graph,
-            origin_node,
-            baseline_destination_node,
-            weight="travel_time",
+        baseline_key = (origin_node, baseline_destination_node)
+        cached_baseline = self._baseline_cache.get(baseline_key)
+        if cached_baseline is None:
+            baseline_nodes = nx.shortest_path(
+                self.base_graph,
+                origin_node,
+                baseline_destination_node,
+                weight="travel_time",
+            )
+            baseline_coords, baseline_distance, baseline_eta = self._extract_path_geometry(
+                self.base_graph,
+                baseline_nodes,
+                weight="travel_time",
+            )
+            cached_baseline = (baseline_nodes, baseline_coords, baseline_distance, baseline_eta)
+            self._baseline_cache[baseline_key] = cached_baseline
+        baseline_nodes, baseline_coords, baseline_distance, baseline_eta = cached_baseline
+        affected, closed_edges, self._modified_edges = self._apply_flood_weights(
+            self._working_graph, sensors, self._modified_edges
         )
-        baseline_coords, baseline_distance, baseline_eta = self._extract_path_geometry(
-            self.base_graph,
-            baseline_nodes,
-            weight="travel_time",
-        )
-        weighted_graph, affected_count = self.build_weighted_graph(sensors)
-        active_graph = nx.subgraph_view(
-            weighted_graph,
-            filter_edge=lambda u, v, key: math.isfinite(
-                float(weighted_graph[u][v][key]["weight"])
-            ),
-        )
+        affected_count = len(affected)
+        active_graph = self._working_graph
+        # Remove closed edges for the search: NetworkX Dijkstra will still relax
+        # infinite-weight edges when they are the only way to reach a node.
+        saved_closed_edges = [
+            (u, v, key, dict(active_graph[u][v][key])) for u, v, key in closed_edges
+        ]
+        active_graph.remove_edges_from(closed_edges)
 
         selected_destination = destination_info
         selected_destination_node = baseline_destination_node
         fallback_used = False
         try:
-            safe_nodes = nx.shortest_path(
-                active_graph,
-                origin_node,
-                selected_destination_node,
-                weight="weight",
-            )
-            route_status = "NORMAL_CLEAR"
-        except nx.NetworkXNoPath:
-            safe_nodes = []
-            route_status = "NO_SAFE_PATH"
-            if allow_hospital_failover:
-                candidates = []
-                for hospital in ALTERNATE_HOSPITALS:
-                    hospital_node = self._nearest_node(self.base_graph, hospital)
-                    try:
-                        candidate_nodes = nx.shortest_path(
+            try:
+                safe_nodes = nx.shortest_path(
+                    active_graph,
+                    origin_node,
+                    selected_destination_node,
+                    weight="weight",
+                )
+                route_status = "NORMAL_CLEAR"
+            except nx.NetworkXNoPath:
+                safe_nodes = []
+                route_status = "NO_SAFE_PATH"
+                if allow_hospital_failover:
+                    candidates = []
+                    for hospital in ALTERNATE_HOSPITALS:
+                        hospital_node = self._nearest_node(self.base_graph, hospital)
+                        try:
+                            candidate_nodes = nx.shortest_path(
+                                active_graph,
+                                origin_node,
+                                hospital_node,
+                                weight="weight",
+                            )
+                        except nx.NetworkXNoPath:
+                            continue
+                        _, _, candidate_eta = self._extract_path_geometry(
                             active_graph,
-                            origin_node,
-                            hospital_node,
-                            weight="weight",
+                            candidate_nodes,
                         )
-                    except nx.NetworkXNoPath:
-                        continue
-                    _, _, candidate_eta = self._extract_path_geometry(
-                        active_graph,
-                        candidate_nodes,
-                    )
-                    candidates.append((candidate_eta, hospital, hospital_node, candidate_nodes))
-                if candidates:
-                    _, selected_destination, selected_destination_node, safe_nodes = min(
-                        candidates,
-                        key=lambda candidate: candidate[0],
-                    )
-                    fallback_used = True
-                    route_status = "HOSPITAL_FAILOVER"
+                        candidates.append((candidate_eta, hospital, hospital_node, candidate_nodes))
+                    if candidates:
+                        _, selected_destination, selected_destination_node, safe_nodes = min(
+                            candidates,
+                            key=lambda candidate: candidate[0],
+                        )
+                        fallback_used = True
+                        route_status = "HOSPITAL_FAILOVER"
+        finally:
+            for u, v, key, data in saved_closed_edges:
+                active_graph.add_edge(u, v, key=key, **data)
 
         if safe_nodes:
             safe_coords, safe_distance, safe_eta = self._extract_path_geometry(
