@@ -1,0 +1,47 @@
+[
+  {
+    "id": "road_1",
+    "road_name": "Shahrah-e-Faisal - JPMC Emergency Approach",
+    "lat": 24.8607,
+    "lon": 67.058,
+    "image": "data/potholes/road1.jpg",
+    "is_ambulance_corridor": true,
+    "near_hospital_or_school": true
+  },
+  {
+    "id": "road_2",
+    "road_name": "Shahrah-e-Faisal - Aga Khan Hospital Approach",
+    "lat": 24.8913,
+    "lon": 67.0745,
+    "image": "data/potholes/road2.jpg",
+    "is_ambulance_corridor": true,
+    "near_hospital_or_school": true
+  },
+  {
+    "id": "road_3",
+    "road_name": "Shahrah-e-Faisal - Drigh Road Transit Interchange",
+    "lat": 24.8872,
+    "lon": 67.1283,
+    "image": "data/potholes/road3.jpg",
+    "is_ambulance_corridor": true,
+    "near_hospital_or_school": false
+  },
+  {
+    "id": "road_4",
+    "road_name": "Shahrah-e-Faisal - Natha Khan Hospital Corridor",
+    "lat": 24.8868,
+    "lon": 67.1431,
+    "image": "data/potholes/road4.jpg",
+    "is_ambulance_corridor": true,
+    "near_hospital_or_school": true
+  },
+  {
+    "id": "road_5",
+    "road_name": "Shahrah-e-Faisal - Karsaz School Zone",
+    "lat": 24.8825,
+    "lon": 67.132,
+    "image": "data/potholes/road5.jpg",
+    "is_ambulance_corridor": false,
+    "near_hospital_or_school": true
+  }
+]
