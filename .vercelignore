@@ -11,3 +11,14 @@ Thumbs.db
 yolov8n.pt
 tests/
 plan/
+api/
+requirements.txt
+.env.example
+app.py
+flood_demo_app.py
+flood_routing.py
+safety_audit.py
+pothole_audit.py
+scripts/
+data/
+cache/

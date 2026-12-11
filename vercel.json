@@ -1,15 +1,11 @@
 {
   "version": 2,
-  "builds": [
-    { "src": "api/index.py", "use": "@vercel/python" },
-    { "src": "frontend/index.html", "use": "@vercel/static" },
-    { "src": "outputs/**", "use": "@vercel/static" }
-  ],
-  "routes": [
-    { "src": "/api/(.*)", "dest": "/api/index.py" },
-    { "src": "/health", "dest": "/api/index.py" },
-    { "src": "/outputs/(.*)", "dest": "/outputs/$1" },
-    { "src": "/", "dest": "/frontend/index.html" },
-    { "src": "/(.*)", "dest": "/frontend/index.html" }
+  "framework": null,
+  "installCommand": "echo no-install",
+  "buildCommand": "echo no-build",
+  "outputDirectory": ".",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/", "destination": "/frontend/index.html" }
   ]
 }

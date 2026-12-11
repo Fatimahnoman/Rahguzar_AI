@@ -275,6 +275,19 @@ async function getJSON(url) {
   if (!res.ok) throw new Error('Request failed: ' + res.status);
   return await res.json();
 }
+async function getJSONWithFallback(url, fallbackUrl) {
+  try {
+    return await getJSON(url);
+  } catch (e) {
+    console.warn('Live API unavailable, using precomputed data:', url, e.message);
+    return await getJSON(fallbackUrl);
+  }
+}
+function precomputedSimUrl(rainfall) {
+  const r = Number(rainfall);
+  const pick = (r >= 50) ? 65 : (r >= 15 ? 26 : 0);
+  return `/outputs/precomputed/simulate_${pick}.json`;
+}
 
 function haversineKm(a,b) { // [lon,lat]
   const R=6371, toRad=x=>x*Math.PI/180;
@@ -609,7 +622,10 @@ function renderAuditTables() {
 }
 
 async function loadMetaAndAudits() {
-  const [meta, audits] = await Promise.all([getJSON('/api/meta'), getJSON('/api/audits')]);
+  const [meta, audits] = await Promise.all([
+    getJSONWithFallback('/api/meta', '/outputs/precomputed/meta.json'),
+    getJSONWithFallback('/api/audits', '/outputs/precomputed/audits.json')
+  ]);
   state.meta = meta; state.audits = audits;
   const oSel=$('originSelect'), dSel=$('destSelect');
   oSel.innerHTML = meta.dispatch_hubs.map(h=>`<option value="${h.id}">${h.name}</option>`).join('');
@@ -626,7 +642,7 @@ async function runSimulation() {
   const destination_id = $('destSelect').value;
   const allow_failover = $('failoverToggle').checked ? '1':'0';
   const rainfall = window.currentRainfall ?? 0;
-  const sim = await getJSON(`/api/simulate?rainfall_mm=${encodeURIComponent(rainfall)}&origin_id=${encodeURIComponent(origin_id)}&destination_id=${encodeURIComponent(destination_id)}&allow_failover=${allow_failover}`);
+  const sim = await getJSONWithFallback(`/api/simulate?rainfall_mm=${encodeURIComponent(rainfall)}&origin_id=${encodeURIComponent(origin_id)}&destination_id=${encodeURIComponent(destination_id)}&allow_failover=${allow_failover}`, precomputedSimUrl(rainfall));
   state.sim = sim;
   state.routeCoords = (sim.result.path_coords||[]).map(p=>[p[1],p[0]]); // to [lon,lat]
   state.baselineCoords = (sim.result.baseline_coords||[]).map(p=>[p[1],p[0]]);
