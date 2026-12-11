@@ -1,0 +1,16 @@
+[theme]
+base="dark"
+primaryColor="#10B981"
+backgroundColor="#070D17"
+secondaryBackgroundColor="#0F172A"
+textColor="#E6EDF7"
+borderColor="rgba(148,163,184,0.28)"
+linkColor="#22D3EE"
+showWidgetBorder=true
+baseRadius="0.75rem"
+
+[theme.sidebar]
+backgroundColor="#0B1220"
+secondaryBackgroundColor="#111B2E"
+textColor="#E6EDF7"
+borderColor="rgba(148,163,184,0.24)"

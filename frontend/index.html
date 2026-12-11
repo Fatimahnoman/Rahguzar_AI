@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rahguzar AI — Safe Roads, Easy Travel</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #070d17;
+      --glass: rgba(13, 20, 34, 0.82);
+      --glass2: rgba(10, 16, 28, 0.88);
+      --border: rgba(120, 160, 190, 0.22);
+      --cyan: #35d7ff;
+      --green: #2ee59d;
+      --red: #ff5f6d;
+      --amber: #ffbf47;
+      --text: #e8f0fb;
+      --muted: #9bb0c8;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+    #app { position:relative; width:100vw; height:100vh; overflow:hidden; }
+    #map { position:absolute; inset:0; z-index:1; }
+    #scene3d { position:absolute; inset:0; z-index:2; pointer-events:none; }
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      border-radius: 16px;
+    }
+    /* Top bar */
+    .topbar {
+      position:absolute; top:12px; left:12px; right:12px; z-index:20;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:10px 14px; min-height:64px;
+    }
+    .brand .title { font-size:20px; font-weight:900; letter-spacing:.04em; color:#f4fbff; }
+    .brand .title span { color:var(--cyan); }
+    .brand .sub { font-size:11px; color:var(--muted); margin-top:2px; }
+    .tabs { display:flex; gap:8px; align-items:center; justify-content:center; flex:1; }
+    .tab {
+      background: rgba(255,255,255,.04); color:#cfe0f2; border:1px solid rgba(148,163,184,.18);
+      padding:10px 14px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;
+    }
+    .tab.active { background: rgba(53,215,255,.14); color:#dff9ff; border-color: rgba(53,215,255,.45); box-shadow: 0 0 0 1px rgba(53,215,255,.2) inset; }
+    .controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    .pill, .btn, select {
+      background: rgba(255,255,255,.05); color:var(--text); border:1px solid rgba(148,163,184,.22);
+      border-radius:10px; padding:9px 10px; font-size:12px; font-weight:700;
+    }
+    select option { background:#0f1724; color:#e8f0fb; }
+    select:focus { outline: 1px solid rgba(53,215,255,.45); }
+    .btn { cursor:pointer; }
+    .btn:hover, .tab:hover { filter:brightness(1.08); }
+    .btn.primary { background: rgba(46,229,157,.14); color:#bff7df; border-color: rgba(46,229,157,.45); }
+    .btn.warn { background: rgba(255,191,71,.12); color:#ffe3a3; border-color: rgba(255,191,71,.4); }
+    .btn.danger { background: rgba(255,95,109,.12); color:#ffbcc2; border-color: rgba(255,95,109,.4); }
+    .small { font-size:11px; color:var(--muted); font-weight:600; }
+    /* Side columns */
+    .left-col, .right-col {
+      position:absolute; top:108px; bottom:16px; width:340px; z-index:20;
+      display:flex; flex-direction:column; gap:12px; min-height:0; overflow:hidden;
+    }
+    .left-col { left:12px; }
+    .right-col { right:12px; width:360px; }
+    .card { padding:14px; min-height:0; }
+    .card.scroll { overflow:auto; }
+    .card-title { font-size:10px; font-weight:900; letter-spacing:.14em; color:#8bdcff; text-transform:uppercase; margin-bottom:10px; }
+    .row { display:flex; justify-content:space-between; gap:10px; align-items:center; margin:6px 0; font-size:12px; }
+    .row .label { color:var(--muted); }
+    .row .val { color:#f7fbff; font-weight:700; text-align:right; }
+    .stack { display:flex; flex-direction:column; gap:8px; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .metric { background: rgba(255,255,255,.04); border:1px solid rgba(148,163,184,.14); border-radius:12px; padding:10px; text-align:center; }
+    .metric .v { font-size:22px; font-weight:900; color:#f6fbff; line-height:1.1; }
+    .metric .l { font-size:10px; color:var(--muted); margin-top:5px; text-transform:uppercase; letter-spacing:.04em; }
+    .banner { padding:10px 12px; border-radius:10px; font-size:12px; font-weight:800; line-height:1.35; }
+    .banner.red { background: rgba(255,95,109,.14); color:#ffb8bf; border:1px solid rgba(255,95,109,.35); }
+    .banner.green { background: rgba(46,229,157,.12); color:#b9f7de; border:1px solid rgba(46,229,157,.35); }
+    .banner.amber { background: rgba(255,191,71,.12); color:#ffe2a1; border:1px solid rgba(255,191,71,.35); }
+    .pulse { animation:pulse 1.4s infinite; }
+    @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(255,95,109,.6);} 70%{box-shadow:0 0 0 10px rgba(255,95,109,0);} 100%{box-shadow:0 0 0 0 rgba(255,95,109,0);} }
+    .water-list { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+    .water-item { display:flex; justify-content:space-between; gap:8px; font-size:11px; padding:7px 8px; border-radius:8px; background:rgba(255,255,255,.03); border:1px solid rgba(148,163,184,.1); }
+    .dot { width:8px; height:8px; border-radius:999px; display:inline-block; margin-right:6px; vertical-align:middle; }
+    .imgbox { width:100%; aspect-ratio:16/9; background:#0a1220; border:1px solid rgba(148,163,184,.16); border-radius:10px; overflow:hidden; margin-bottom:8px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px; }
+    .imgbox img { width:100%; height:100%; object-fit:cover; display:block; }
+    .badge { display:inline-block; padding:4px 8px; border-radius:999px; font-size:10px; font-weight:800; margin-right:4px; margin-bottom:4px; }
+    .muted { color:var(--muted); font-size:12px; line-height:1.45; }
+    /* modal */
+    .modal { position:fixed; inset:0; z-index:50; background:rgba(3,7,14,.62); display:none; align-items:center; justify-content:center; padding:16px; }
+    .modal.open { display:flex; }
+    .modal-panel { width:min(1100px, calc(100vw - 48px)); max-width:calc(100vw - 48px); max-height:88vh; overflow-y:auto; overflow-x:hidden; padding:16px; margin:0 auto; box-sizing:border-box; }
+    .modal-header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
+    .modal-header > div { flex:1 1 220px; min-width:0; }
+    .modal-header .btn { flex:0 0 auto; white-space:nowrap; }
+    #auditRoute, #auditBus, #auditPothole { overflow-x:auto; max-width:100%; }
+    table { width:100%; min-width:520px; border-collapse:collapse; font-size:12px; }
+    th, td { padding:8px 8px; border-bottom:1px solid rgba(148,163,184,.14); text-align:left; vertical-align:top; }
+    th { color:#9fdcff; font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+    /* map markers */
+    .marker-dot { width:12px; height:12px; border-radius:999px; border:2px solid rgba(255,255,255,.9); box-shadow:0 0 10px currentColor; cursor:pointer; }
+    .marker-label { background:rgba(9,15,28,.92); color:#f5fbff; border:1px solid rgba(148,163,184,.28); padding:2px 6px; border-radius:999px; font-size:10px; font-weight:800; white-space:nowrap; margin-left:4px; }
+    .marker-wrap { display:flex; align-items:center; gap:4px; }
+    .amb { display:flex; align-items:center; gap:6px; }
+    .amb-icon { width:30px; height:30px; border-radius:999px; background:linear-gradient(135deg,#35d7ff,#2ee59d); border:2px solid #ecfeff; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 0 0 4px rgba(53,215,255,.16),0 0 18px rgba(46,229,157,.7); }
+    .amb-tag { background:rgba(9,15,28,.94); color:#ecfeff; border:1px solid rgba(53,215,255,.45); padding:3px 8px; border-radius:999px; font-size:10px; font-weight:900; white-space:nowrap; }
+    /* Dark readable MapLibre popups */
+    .maplibregl-popup-content {
+      background: #0b1324 !important;
+      color: #f1f5f9 !important;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.65);
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .maplibregl-popup-tip { border-top-color: #0b1324 !important; border-bottom-color: #0b1324 !important; }
+    .maplibregl-popup-close-button { color: #94a3b8; font-size: 16px; padding: 4px 8px; }
+    .maplibregl-popup-close-button:hover { color: #f1f5f9; background: transparent; }
+    @media (max-width: 1200px) {
+      .left-col, .right-col { width:300px; }
+      .right-col { width:320px; }
+      .tabs { display:none; }
+    }
+    @media (max-width: 900px) {
+      body { overflow:auto; }
+      #app { min-height:100vh; height:auto; overflow:visible; }
+      #map, #scene3d { position:fixed; }
+      .topbar { position:sticky; top:8px; flex-wrap:wrap; }
+      .left-col, .right-col { position:relative; top:auto; left:auto; right:auto; bottom:auto; width:auto; margin:10px 12px; }
+      .spacer-mobile { height:52vh; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="map"></div>
+  <canvas id="scene3d"></canvas>
+
+  <div class="topbar glass">
+    <div class="brand">
+      <div class="title">RAHGÚZAR <span>AI</span></div>
+      <div class="sub">Safe Roads, Easy Travel (Karachi Mobility Twin)</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="route">1. Safe Ambulance Route</button>
+      <button class="tab" data-tab="bus">2. Bus Stop Safety</button>
+      <button class="tab" data-tab="pothole">3. Road Pothole Alert</button>
+    </div>
+    <div class="controls">
+      <span class="small">Live Rain:</span>
+      <button class="btn" id="rainDry">0 mm Dry</button>
+      <button class="btn warn" id="rainLight">22 mm Light Rain</button>
+      <button class="btn danger" id="rainHeavy">65 mm Heavy Monsoon</button>
+      <button class="btn" id="toggleView">2D Map / 3D Street View</button>
+      <button class="btn primary" id="playPause">Pause</button>
+    </div>
+  </div>
+
+  <div class="left-col">
+    <div class="card glass">
+      <div class="card-title">Trip & Emergency Control</div>
+      <div class="stack">
+        <label class="small">Start Point (Origin)
+          <select id="originSelect" style="width:100%; margin-top:4px;"></select>
+        </label>
+        <label class="small">Hospital (Destination)
+          <select id="destSelect" style="width:100%; margin-top:4px;"></select>
+        </label>
+        <label class="small" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="failoverToggle" checked /> Hospital Backup (auto-switch if blocked)
+        </label>
+        <div class="grid2">
+          <button class="btn" id="btnDry">Dry Road</button>
+          <button class="btn warn" id="btnMed">Medium Rain</button>
+          <button class="btn danger" id="btnHeavy" style="grid-column: span 2;">Heavy Flood</button>
+        </div>
+        <div id="routeBanner" class="banner green">Route is clear. Ambulance can go safely.</div>
+      </div>
+    </div>
+
+    <div class="card glass scroll" style="flex:1 1 auto;">
+      <div class="card-title">Live Driver Guidance (Road Ahead)</div>
+      <div class="row"><span class="label">Distance Left to Hospital</span><span class="val" id="distLeft">--</span></div>
+      <div class="row"><span class="label">Time Left (ETA)</span><span class="val" id="etaLeft">--</span></div>
+      <div class="row"><span class="label">Current Road & Next Turn</span><span class="val" id="nextTurn" style="max-width:58%;">--</span></div>
+      <div class="row"><span class="label">Trip Status</span><span class="val" id="tripStatus">En route</span></div>
+      <div style="margin-top:10px;" class="small">Underpass Water Levels (live)</div>
+      <div id="waterList" class="water-list"></div>
+    </div>
+  </div>
+
+  <div class="right-col">
+    <div class="card glass">
+      <div class="card-title">City Safety Summary</div>
+      <div class="grid2">
+        <div class="metric"><div class="v" id="mRoad">--</div><div class="l">Road Checked (km)</div></div>
+        <div class="metric"><div class="v" id="mClosed">--</div><div class="l">Closed Underpasses</div></div>
+        <div class="metric"><div class="v" id="mSaved">--</div><div class="l">Time Saved (mins)</div></div>
+        <div class="metric"><div class="v" id="mReady">--</div><div class="l">Safe Route Ready</div></div>
+      </div>
+    </div>
+
+    <div class="card glass scroll" style="flex:1 1 auto;">
+      <div class="card-title">Live Road Pothole Warning</div>
+      <div id="potholeBanner" class="banner green">✅ ROAD AHEAD CLEAR</div>
+      <div id="potholeImg" class="imgbox" style="margin-top:10px;">No pothole image</div>
+      <div id="potholeMeta" class="muted">Loading road scan...</div>
+      <div style="margin-top:10px;">
+        <label class="small">Inspect any detected pothole
+          <select id="potholeSelect" style="width:100%; margin-top:4px;"></select>
+        </label>
+      </div>
+      <div style="margin-top:10px;" class="small">Bus stop safety (before / after)</div>
+      <div id="busMeta" class="muted" style="margin-top:4px;">Loading bus stop audit...</div>
+      <div class="stack" style="margin-top:12px;">
+        <button class="btn primary" id="downloadReport">Download Municipal Repair Report</button>
+        <button class="btn" id="openAudit">View Full Audit Tables</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="auditModal">
+    <div class="modal-panel glass">
+      <div class="modal-header">
+        <div>
+          <div class="card-title" style="margin-bottom:4px;">Full Audit Tables (Real Data)</div>
+          <div class="small">From outputs/safety_results.json and outputs/pothole_output.json</div>
+        </div>
+        <button class="btn" id="closeAudit">Close</button>
+      </div>
+      <h3 style="margin:10px 0 6px; font-size:14px;">Underpass / Route Status</h3>
+      <div id="auditRoute"></div>
+      <h3 style="margin:14px 0 6px; font-size:14px;">Bus Stop Safety Audit</h3>
+      <div id="auditBus"></div>
+      <h3 style="margin:14px 0 6px; font-size:14px;">Pothole Audit</h3>
+      <div id="auditPothole"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  meta: null,
+  sim: null,
+  audits: null,
+  playing: true,
+  view3d: true,
+  idx: 0,
+  manualPotholeId: '',
+  markers: [],
+  ambMarker: null,
+  routeCoords: [], // [lon,lat]
+  baselineCoords: [],
+};
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d=1) => Number(n).toFixed(d);
+
+function setActiveTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  // tab focuses cards by scrolling into view on small screens; on desktop all visible
+  if (tab === 'bus') document.querySelector('.right-col .card:nth-child(2) .small:last-of-type')?.scrollIntoView({behavior:'smooth', block:'center'});
+  if (tab === 'pothole') $('potholeBanner').scrollIntoView({behavior:'smooth', block:'center'});
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setActiveTab(t.dataset.tab)));
+
+async function getJSON(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Request failed: ' + res.status);
+  return await res.json();
+}
+
+function haversineKm(a,b) { // [lon,lat]
+  const R=6371, toRad=x=>x*Math.PI/180;
+  const dLat=toRad(b[1]-a[1]), dLon=toRad(b[0]-a[0]);
+  const lat1=toRad(a[1]), lat2=toRad(b[1]);
+  const h=Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+function cumDistances(coords) {
+  const cum=[0]; let total=0;
+  for(let i=1;i<coords.length;i++){ total+=haversineKm(coords[i-1],coords[i]); cum.push(total); }
+  return {cum,total};
+}
+
+function clearMarkers() { state.markers.forEach(m => m.remove()); state.markers=[]; if(state.ambMarker){state.ambMarker.remove(); state.ambMarker=null;} }
+
+function makeDot(color, opts={}) {
+  const wrap = document.createElement('div'); wrap.className='marker-wrap';
+  const dot = document.createElement('div'); dot.className='marker-dot';
+  dot.style.background=color; dot.style.color=color; dot.style.width=(opts.size||12)+'px'; dot.style.height=(opts.size||12)+'px';
+  if (opts.pulse) dot.style.animation='pulse 1.4s infinite';
+  wrap.appendChild(dot);
+  if (opts.label) { const l=document.createElement('span'); l.className='marker-label'; l.textContent=opts.label; if(opts.hideLabelUntilZoom){ l.dataset.minzoom=String(opts.hideLabelUntilZoom); l.style.display='none'; } wrap.appendChild(l); }
+  return wrap;
+}
+function makeAmb() {
+  const el=document.createElement('div'); el.className='amb';
+  el.innerHTML='<div class="amb-icon">🚑</div><div class="amb-tag">AMBULANCE ▶</div>';
+  return el;
+}
+function refreshZoomLabels() {
+  const z = map.getZoom();
+  document.querySelectorAll('.marker-label[data-minzoom]').forEach(el=>{
+    el.style.display = z >= parseFloat(el.dataset.minzoom) ? 'inline-block' : 'none';
+  });
+}
+</script>
+<script>
+// Map setup (watermark-free Carto dark style with 3D buildings; raster fallback)
+const rasterFallback = {
+  version: 8,
+  sources: {
+    carto: { type:'raster', tiles:['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'], tileSize:256, attribution:'&copy; OpenStreetMap contributors &copy; CARTO' },
+    osm: { type:'raster', tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize:256, attribution:'&copy; OpenStreetMap contributors' }
+  },
+  layers: [{ id:'carto', type:'raster', source:'carto' }]
+};
+const map = new maplibregl.Map({ container:'map', style:'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json', center:[67.08,24.88], zoom:12.6, pitch:55, bearing:-18, antialias:true });
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'bottom-right');
+map.on('zoom', refreshZoomLabels);
+let fallbackUsed=false;
+map.on('error', (e)=>{
+  console.warn('map error', e?.error||e);
+  if(!fallbackUsed){
+    fallbackUsed=true;
+    try { map.setStyle(rasterFallback); } catch(_) {}
+  }
+});
+function add3DBuildings() {
+  try {
+    const sources = map.getStyle().sources || {};
+    const vectorSource = Object.keys(sources).find(k => (sources[k].type === 'vector'));
+    if (!vectorSource || map.getLayer('3d-buildings')) return;
+    const layers = map.getStyle().layers || [];
+    const labelId = (layers.find(l => l.type === 'symbol' && l.layout && l.layout['text-field']) || {}).id;
+    map.addLayer({
+      id:'3d-buildings', source:vectorSource, 'source-layer':'building', type:'fill-extrusion', minzoom:14,
+      paint:{ 'fill-extrusion-color':'#1f2f44', 'fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],12], 'fill-extrusion-base':['coalesce',['get','render_min_height'],['get','min_height'],0], 'fill-extrusion-opacity':0.72 }
+    }, labelId);
+  } catch(e) { console.warn('3d buildings skipped', e); }
+}
+</script>
+<script>
+// Three.js subtle 3D overlay (decorative twin layer) - keeps lightweight
+const threeCanvas = $('scene3d');
+const renderer = new THREE.WebGLRenderer({canvas: threeCanvas, alpha:true, antialias:true});
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+camera.position.set(0,3,6); camera.lookAt(0,0,0);
+const light = new THREE.DirectionalLight(0x88ddff, 0.9); light.position.set(2,4,3); scene.add(light);
+scene.add(new THREE.AmbientLight(0x6fb6ff, 0.5));
+// simple 3D ambulance model (boxy) to satisfy Three.js 3D element
+const ambGroup = new THREE.Group();
+const body = new THREE.Mesh(new THREE.BoxGeometry(1.6,0.7,0.8), new THREE.MeshStandardMaterial({color:0xf2fbff, metalness:0.2, roughness:0.4}));
+const top = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.45,0.75), new THREE.MeshStandardMaterial({color:0xdff6ff, metalness:0.2, roughness:0.4}));
+top.position.set(-0.1,0.55,0);
+const lightBar = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.08,0.5), new THREE.MeshStandardMaterial({color:0x35d7ff, emissive:0x35d7ff, emissiveIntensity:0.8}));
+lightBar.position.set(-0.1,0.82,0);
+const wheelGeo = new THREE.CylinderGeometry(0.18,0.18,0.12,16);
+const wheelMat = new THREE.MeshStandardMaterial({color:0x1f2937, metalness:0.3, roughness:0.8});
+[[-0.55,-0.35,0.42],[0.55,-0.35,0.42],[-0.55,-0.35,-0.42],[0.55,-0.35,-0.42]].forEach(p=>{ const w=new THREE.Mesh(wheelGeo,wheelMat); w.rotation.x=Math.PI/2; w.position.set(...p); ambGroup.add(w); });
+ambGroup.add(body); ambGroup.add(top); ambGroup.add(lightBar); ambGroup.position.set(0,-1.2,0); scene.add(ambGroup);
+// ground glow ring
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.8,1.0,48), new THREE.MeshBasicMaterial({color:0x35d7ff, transparent:true, opacity:0.25, side:THREE.DoubleSide}));
+ring.rotation.x = -Math.PI/2; ring.position.y=-1.55; scene.add(ring);
+function resizeThree(){ const w=threeCanvas.clientWidth,h=threeCanvas.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+window.addEventListener('resize', resizeThree);
+function renderThree(t){ resizeThree(); ambGroup.position.y = -1.2 + Math.sin(t*0.002)*0.03; ring.scale.setScalar(1 + (Math.sin(t*0.003)+1)*0.04); lightBar.material.emissiveIntensity = 0.5 + (Math.sin(t*0.01)+1)*0.5; renderer.render(scene,camera); requestAnimationFrame(renderThree); }
+requestAnimationFrame(renderThree);
+</script>
+<script>
+function statusColor(status){ return status==='CLOSED' ? '#ff5f6d' : (status==='CAUTION' ? '#ffbf47' : '#2ee59d'); }
+function statusLabel(status){ return status==='CLOSED' ? 'Red = Closed' : (status==='CAUTION' ? 'Yellow = Slow Down' : 'Green = Safe'); }
+
+function updateWaterList() {
+  const sensors = state.sim?.sensors || [];
+  $('waterList').innerHTML = sensors.map(s => {
+    const c = statusColor(s.status);
+    const label = s.status==='CLOSED' ? 'Closed' : (s.status==='CAUTION' ? 'Slow Down' : 'Safe');
+    return `<div class="water-item"><span><span class="dot" style="background:${c}"></span>${s.underpass_id} ${s.name.split(' ')[0]}</span><span style="color:${c}; font-weight:800;">${fmt(s.water_depth_cm,1)} cm • ${label}</span></div>`;
+  }).join('');
+}
+
+function buildRouteLayers() {
+  const route = state.routeCoords;
+  const baseline = state.baselineCoords;
+  if (map.getLayer('route-glow')) map.removeLayer('route-glow');
+  if (map.getLayer('route-line')) map.removeLayer('route-line');
+  if (map.getLayer('baseline-line')) map.removeLayer('baseline-line');
+  if (map.getSource('route')) map.removeSource('route');
+  if (map.getSource('baseline')) map.removeSource('baseline');
+  if (baseline.length) {
+    map.addSource('baseline', {type:'geojson', data:{type:'Feature', geometry:{type:'LineString', coordinates:baseline}}});
+    map.addLayer({id:'baseline-line', type:'line', source:'baseline', paint:{'line-color':'#ff5f6d','line-width':3,'line-dasharray':[2,2],'line-opacity':0.8}});
+  }
+  if (route.length) {
+    map.addSource('route', {type:'geojson', data:{type:'Feature', geometry:{type:'LineString', coordinates:route}}});
+    map.addLayer({id:'route-glow', type:'line', source:'route', paint:{'line-color':'#35d7ff','line-width':14,'line-opacity':0.22,'line-blur':2}});
+    map.addLayer({id:'route-line', type:'line', source:'route', paint:{'line-color':'#2ee59d','line-width':6,'line-opacity':0.98}});
+  }
+}
+
+function renderMarkers() {
+  clearMarkers();
+  const sim = state.sim;
+  const audits = state.audits;
+  if (!sim) return;
+  // underpasses
+  (sim.sensors||[]).forEach(s => {
+    const color = statusColor(s.status);
+    const el = makeDot(color, {size:s.status==='CLOSED'?16:12, pulse:s.status==='CLOSED', label:`${s.underpass_id}: ${fmt(s.water_depth_cm,0)} cm • ${s.status==='CLOSED'?'CLOSED':(s.status==='CAUTION'?'SLOW':'SAFE')}`, hideLabelUntilZoom:12.8});
+    const popup = new maplibregl.Popup({offset:14}).setHTML(`<b>${s.name}</b><br/>Water level: ${fmt(s.water_depth_cm,1)} cm<br/>Status: ${s.status}<br/>${statusLabel(s.status)}`);
+    const m = new maplibregl.Marker({element:el, anchor:'center'}).setLngLat([s.lon,s.lat]).setPopup(popup).addTo(map);
+    state.markers.push(m);
+  });
+  // bus stops
+  (audits?.safety||[]).forEach(b => {
+    if (b.lat==null || b.lon==null) return;
+    const el = makeDot('#35d7ff', {size:10});
+    const popup = new maplibregl.Popup({offset:12}).setHTML(`<b>${b.name||b.id}</b><br/>Bus stop safety: ${b.before_score}/100 Unsafe → ${b.after_score}/100 Safe`);
+    state.markers.push(new maplibregl.Marker({element:el, anchor:'center'}).setLngLat([b.lon,b.lat]).setPopup(popup).addTo(map));
+  });
+  // potholes (highlighted red hazard markers)
+  (audits?.potholes?.potholes||[]).forEach(p => {
+    if (p.lat==null || p.lon==null) return;
+    const c = '#ef4444';
+    const el = makeDot(c, {size:12, pulse:true, label:'POTHOLE', hideLabelUntilZoom:12.5});
+    el.firstChild.style.boxShadow = '0 0 14px rgba(239, 68, 68, 0.9)';
+    el.firstChild.style.border = '2px solid #fca5a5';
+    const depthText = (p.depth_estimate_cm ?? p.depth_cm) != null ? `Estimated Depth: ${p.depth_estimate_cm ?? p.depth_cm} cm` : 'Estimated Depth: N/A';
+    const popup = new maplibregl.Popup({offset:12}).setHTML(`<b style="color:#fca5a5;">⚠️ POTHOLE</b><br/><b>${p.road_name||p.id}</b><br/>Severity: ${p.severity ?? 'N/A'}<br/>Priority Score: ${p.priority_score ?? 'N/A'} | Damage Ratio: ${p.damage_ratio ?? p.surface_damage_pct ?? 'N/A'}<br/>${depthText}<br/>Repair: ${p.recommended_action||'N/A'}`);
+    state.markers.push(new maplibregl.Marker({element:el, anchor:'center'}).setLngLat([p.lon,p.lat]).setPopup(popup).addTo(map));
+  });
+  // destination
+  const d = sim.result.destination;
+  const hosp = makeDot('#f8fafc', {size:16, label:'Hospital'});
+  state.markers.push(new maplibregl.Marker({element:hosp, anchor:'center'}).setLngLat([d.lon,d.lat]).setPopup(new maplibregl.Popup({offset:12}).setHTML(`<b>${d.name}</b><br/>Destination hospital`)).addTo(map));
+  // ambulance
+  state.ambMarker = new maplibregl.Marker({element:makeAmb(), anchor:'center'}).setLngLat(state.routeCoords[0] || [sim.result.origin.lon, sim.result.origin.lat]).addTo(map);
+  refreshZoomLabels();
+}
+
+function fitRoute() {
+  const coords = state.routeCoords.length ? state.routeCoords : state.baselineCoords;
+  if (!coords.length) return;
+  const b = coords.reduce((bb,c)=>bb.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
+  map.fitBounds(b, {padding:{top:120,bottom:80,left:390,right:410}, pitch: state.view3d?55:0, bearing:-18, duration:800});
+}
+
+function updateSummary() {
+  const r = state.sim.result;
+  const sensors = state.sim.sensors || [];
+  const closed = sensors.filter(s=>s.status==='CLOSED').length;
+  const detour = Number(r.detour_delta_minutes||0);
+  const saved = detour < 0 ? Math.abs(detour) : 0; // if reroute faster than blocked baseline comparison not direct; keep simple
+  // better "time saved vs flooded blocked" not available; show ETA benefit as 0 when detour positive. But also show clear text.
+  const timeSaved = saved > 0 ? fmt(saved,1) : '0.0';
+  const ready = (r.route_status==='NORMAL_CLEAR' || r.route_status==='SAFE_REROUTED' || r.route_status==='HOSPITAL_FAILOVER') ? '100%' : '0%';
+  $('mRoad').textContent = fmt(r.distance_km || r.baseline_distance_km || 0, 1);
+  $('mClosed').textContent = String(closed);
+  $('mSaved').textContent = timeSaved;
+  $('mReady').textContent = ready;
+
+  const banner = $('routeBanner');
+  if (r.route_status === 'NO_SAFE_PATH') {
+    banner.className='banner red pulse'; banner.textContent='No safe road right now. Wait for water to go down.';
+  } else if (r.fallback_hospital_used) {
+    banner.className='banner amber'; banner.textContent=`Main road flooded — safely rerouted to ${r.destination.name}.`;
+  } else if (r.route_status === 'SAFE_REROUTED') {
+    banner.className='banner amber'; banner.textContent='Some roads are flooded — using a safer detour.';
+  } else {
+    banner.className='banner green'; banner.textContent='Route is clear. Ambulance can go safely.';
+  }
+}
+
+function populatePotholeSelect() {
+  const list = state.audits?.potholes?.potholes || [];
+  const sel = $('potholeSelect');
+  sel.innerHTML = '<option value="">Auto (show nearest pothole ahead)</option>' + list.map(p => `<option value="${p.id}">${p.road_name||p.id} (${p.severity})</option>`).join('');
+  sel.onchange = () => { state.manualPotholeId = sel.value; updateLiveGuidance(); };
+}
+
+function nearestPotholeAhead() {
+  const coords = state.routeCoords.length ? state.routeCoords : [];
+  const potholes = (state.audits?.potholes?.potholes||[]).filter(p=>p.lat!=null && p.lon!=null);
+  if (!coords.length || !potholes.length) return null;
+  const {cum} = cumDistances(coords);
+  const idx = state.idx;
+  let best=null;
+  for (const p of potholes) {
+    // nearest route point
+    let bestIdx=-1, bestD=Infinity;
+    for (let j=idx; j<coords.length; j++) { // ahead only
+      const d = haversineKm(coords[j],[p.lon,p.lat]);
+      if (d < bestD) { bestD=d; bestIdx=j; }
+    }
+    if (bestIdx < idx) continue;
+    if (bestD > 0.35) continue; // too far from corridor
+    const aheadKm = Math.max(0, (cum[bestIdx]||0) - (cum[idx]||0));
+    if (!best || aheadKm < best.aheadKm) best = {p, aheadKm, aheadM: aheadKm*1000};
+  }
+  // if none ahead, show nearest overall
+  if (!best) {
+    let nearest=null;
+    for (const p of potholes) {
+      const d = haversineKm(coords[Math.min(idx,coords.length-1)], [p.lon,p.lat]);
+      if (!nearest || d < nearest.aheadKm) nearest = {p, aheadKm:d, aheadM:d*1000, behind:true};
+    }
+    return nearest;
+  }
+  return best;
+}
+
+function renderPotholeCard() {
+  const potholes = state.audits?.potholes?.potholes || [];
+  const manual = potholes.find(p=>String(p.id)===String(state.manualPotholeId));
+  const next = nearestPotholeAhead();
+  const chosen = manual || next?.p || potholes[0];
+  const banner = $('potholeBanner');
+  const img = $('potholeImg');
+  const meta = $('potholeMeta');
+  const busMeta = $('busMeta');
+
+  const aheadM = (!manual && next && !next.behind) ? next.aheadM : null;
+  if (aheadM !== null && aheadM <= 800 && next?.p) {
+    banner.className='banner red pulse';
+    banner.textContent=`⚠️ POTHOLE AHEAD IN ${Math.round(aheadM)}m — SLOW DOWN`;
+  } else if (next && !next.behind) {
+    banner.className='banner green';
+    banner.textContent=`✅ ROAD AHEAD CLEAR — Next pothole in ${fmt(next.aheadKm,2)} km`;
+  } else {
+    banner.className='banner green';
+    banner.textContent='✅ ROAD AHEAD CLEAR — No pothole close ahead on this route.';
+  }
+
+  if (chosen) {
+    const src = chosen.annotated_image ? `/outputs/${String(chosen.annotated_image).split('/').pop()}` : '';
+    // try real annotated image path from output json
+    const ann = String(chosen.annotated_image||'').replace(/\\/g,'/');
+    const imgPath = ann.startsWith('outputs/') ? '/' + ann : (ann ? '/outputs/' + ann.split('/').pop() : '');
+    img.innerHTML = imgPath ? `<img src="${imgPath}" alt="Pothole" onerror="this.parentElement.textContent='Annotated image not found';" />` : 'No pothole image';
+    meta.innerHTML = `<div style="margin-bottom:6px;"><span class="badge" style="background:rgba(255,191,71,.14);color:#ffd98a;border:1px solid rgba(255,191,71,.35);">Severity: ${chosen.severity||'N/A'}</span><span class="badge" style="background:rgba(53,215,255,.12);color:#bdefff;border:1px solid rgba(53,215,255,.35);">Priority: ${chosen.priority_score ?? 'N/A'}</span></div>
+      <b style="color:#f5fbff">${chosen.road_name||chosen.id||'Pothole'}</b><br/>
+      <span class="muted">Estimated Depth: ${(chosen.depth_estimate_cm ?? chosen.depth_cm) ?? 'N/A'} cm • Priority: ${chosen.priority_score ?? 'N/A'} • Damage Ratio: ${chosen.damage_ratio ?? chosen.surface_damage_pct ?? 'N/A'}</span><br/>
+      <span class="muted">Action: ${chosen.recommended_action || 'N/A'}</span>`;
+  } else {
+    img.textContent='No pothole image'; meta.textContent='No pothole data available.';
+  }
+
+  const bus = (state.audits?.safety||[])[0];
+  if (bus) {
+    busMeta.innerHTML = `<b style="color:#f5fbff">${bus.name||bus.id}</b><br/>Before: <span style="color:#ffbf9a;font-weight:800;">${bus.before_score}/100 Unsafe</span> → After: <span style="color:#8ff0c8;font-weight:800;">${bus.after_score}/100 Safe</span>`;
+  } else {
+    busMeta.textContent = 'No bus stop audit data available.';
+  }
+}
+
+function updateLiveGuidance() {
+  const r = state.sim?.result;
+  if (!r) return;
+  const coords = state.routeCoords.length ? state.routeCoords : [];
+  const {cum,total} = cumDistances(coords);
+  const idx = Math.max(0, Math.min(state.idx, Math.max(0, coords.length-1)));
+  const traveled = cum[idx] || 0;
+  const remaining = Math.max(0, (total || r.distance_km || 0) - traveled);
+  const totalKm = total || r.distance_km || 1;
+  const etaLeft = Math.max(0, (r.eta_minutes || 0) * (remaining / Math.max(0.001,totalKm)));
+  if (remaining <= 0.05 || idx >= coords.length-1) {
+    $('distLeft').textContent = '0.0 km — Arrived';
+    $('etaLeft').textContent = '0 mins';
+    $('tripStatus').textContent = 'Arrived at hospital';
+    $('tripStatus').style.color = '#2ee59d';
+  } else {
+    $('distLeft').textContent = `${fmt(remaining,2)} km`;
+    $('etaLeft').textContent = `${fmt(etaLeft,1)} mins`;
+    $('tripStatus').textContent = 'En route';
+    $('tripStatus').style.color = '#f7fbff';
+  }
+  // simple next turn text based on progress
+  const pct = totalKm>0 ? (traveled/totalKm) : 0;
+  let turn = 'On Shahrah-e-Faisal • Keep going straight';
+  if (pct > 0.75) turn = `Near destination • Approach ${r.destination.name}`;
+  else if (pct > 0.45) turn = 'Passing Karsaz area • Follow safe route ahead';
+  else if (pct > 0.2) turn = 'On Shahrah-e-Faisal • Next: continue toward Karsaz';
+  $('nextTurn').textContent = turn;
+  renderPotholeCard();
+}
+
+function renderAuditTables() {
+  const s = state.sim;
+  const bus = state.audits?.safety || [];
+  const poth = state.audits?.potholes?.potholes || [];
+  $('auditRoute').innerHTML = `<table><thead><tr><th>Underpass</th><th>Water (cm)</th><th>Status</th><th>Action</th></tr></thead><tbody>${
+    (s?.sensors||[]).map(x=>`<tr><td>${x.underpass_id} — ${x.name}</td><td>${fmt(x.water_depth_cm,1)}</td><td>${x.status}</td><td>${x.status==='CLOSED'?'Closed / reroute':'Monitor / pass carefully'}</td></tr>`).join('')
+  }</tbody></table>`;
+  $('auditBus').innerHTML = `<table><thead><tr><th>Bus Stop</th><th>Before</th><th>After</th><th>Safety</th></tr></thead><tbody>${
+    bus.map(b=>`<tr><td>${b.name||b.id}</td><td>${b.before_score}/100</td><td>${b.after_score}/100</td><td>${b.after_score>=70?'Safer':'Needs work'}</td></tr>`).join('') || '<tr><td colspan="4">No data</td></tr>'
+  }</tbody></table>`;
+  $('auditPothole').innerHTML = `<table><thead><tr><th>Road</th><th>Severity</th><th>Depth (cm)</th><th>Priority</th><th>Action</th></tr></thead><tbody>${
+    poth.map(p=>`<tr><td>${p.road_name||p.id||'N/A'}</td><td>${p.severity ?? 'N/A'}</td><td>${(p.depth_estimate_cm ?? p.depth_cm) ?? 'N/A'}</td><td>${p.priority_score ?? 'N/A'}</td><td>${p.recommended_action||'N/A'}</td></tr>`).join('') || '<tr><td colspan="5">No data</td></tr>'
+  }</tbody></table>`;
+}
+
+async function loadMetaAndAudits() {
+  const [meta, audits] = await Promise.all([getJSON('/api/meta'), getJSON('/api/audits')]);
+  state.meta = meta; state.audits = audits;
+  const oSel=$('originSelect'), dSel=$('destSelect');
+  oSel.innerHTML = meta.dispatch_hubs.map(h=>`<option value="${h.id}">${h.name}</option>`).join('');
+  dSel.innerHTML = meta.hospitals.map(h=>`<option value="${h.id}">${h.name}</option>`).join('');
+  // defaults
+  oSel.value = meta.dispatch_hubs[0]?.id || '';
+  const jpmc = meta.hospitals.find(h=>h.id==='jpmc') || meta.hospitals[0];
+  dSel.value = jpmc?.id || '';
+  populatePotholeSelect();
+}
+
+async function runSimulation() {
+  const origin_id = $('originSelect').value;
+  const destination_id = $('destSelect').value;
+  const allow_failover = $('failoverToggle').checked ? '1':'0';
+  const rainfall = window.currentRainfall ?? 0;
+  const sim = await getJSON(`/api/simulate?rainfall_mm=${encodeURIComponent(rainfall)}&origin_id=${encodeURIComponent(origin_id)}&destination_id=${encodeURIComponent(destination_id)}&allow_failover=${allow_failover}`);
+  state.sim = sim;
+  state.routeCoords = (sim.result.path_coords||[]).map(p=>[p[1],p[0]]); // to [lon,lat]
+  state.baselineCoords = (sim.result.baseline_coords||[]).map(p=>[p[1],p[0]]);
+  state.idx = 0;
+  buildRouteLayers();
+  renderMarkers();
+  fitRoute();
+  updateSummary();
+  updateWaterList();
+  renderAuditTables();
+  updateLiveGuidance();
+}
+
+function setRainfall(mm) { window.currentRainfall = mm; runSimulation().catch(console.error); }
+
+function tick() {
+  if (state.playing && state.routeCoords.length > 1) {
+    state.idx = (state.idx + 1) % state.routeCoords.length;
+    const c = state.routeCoords[state.idx];
+    if (state.ambMarker && c) state.ambMarker.setLngLat(c);
+    updateLiveGuidance();
+  }
+  setTimeout(tick, 420);
+}
+
+function downloadReport() {
+  const r = state.sim?.result; const poth = state.audits?.potholes?.potholes||[]; const bus = state.audits?.safety||[];
+  if (!r) return;
+  const lines = [];
+  lines.push('RAHGUZAR AI - MUNICIPAL REPAIR & ROUTE REPORT');
+  lines.push('=============================================');
+  lines.push(`Generated from real backend data`);
+  lines.push('');
+  lines.push(`Route status: ${r.route_status}`);
+  lines.push(`Origin: ${r.origin.name}`);
+  lines.push(`Destination: ${r.destination.name}`);
+  lines.push(`Rainfall: ${r.rainfall_mm} mm`);
+  lines.push(`Distance: ${r.distance_km} km`);
+  lines.push(`ETA: ${r.eta_minutes} min`);
+  lines.push(`Closed underpasses: ${(r.blocked_underpasses||[]).join(', ') || 'None'}`);
+  lines.push('');
+  lines.push('POTHOLES (real audit):');
+  poth.forEach((p,i)=> lines.push(`${i+1}. ${p.road_name||p.id} | ${p.severity ?? 'N/A'} | depth ${(p.depth_estimate_cm ?? p.depth_cm) ?? 'N/A'} cm | priority ${p.priority_score ?? 'N/A'} | damage ratio ${p.damage_ratio ?? p.surface_damage_pct ?? 'N/A'} | ${p.recommended_action||'N/A'}`));
+  lines.push('');
+  lines.push('BUS STOPS (real audit):');
+  bus.forEach((b,i)=> lines.push(`${i+1}. ${b.name||b.id} | before ${b.before_score}/100 | after ${b.after_score}/100`));
+  const blob = new Blob([lines.join('\n')], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='rahguzar_municipal_repair_report.txt'; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function wireUI() {
+  $('rainDry').onclick=()=>setRainfall(0);
+  $('rainLight').onclick=()=>setRainfall(26);
+  $('rainHeavy').onclick=()=>setRainfall(65);
+  $('btnDry').onclick=()=>setRainfall(0);
+  $('btnMed').onclick=()=>setRainfall(26);
+  $('btnHeavy').onclick=()=>setRainfall(65);
+  $('originSelect').onchange=()=>runSimulation().catch(console.error);
+  $('destSelect').onchange=()=>runSimulation().catch(console.error);
+  $('failoverToggle').onchange=()=>runSimulation().catch(console.error);
+  $('toggleView').onclick=()=>{ state.view3d=!state.view3d; map.easeTo({pitch: state.view3d?55:0, bearing: state.view3d?-18:0, duration:700}); };
+  $('playPause').onclick=()=>{ state.playing=!state.playing; $('playPause').textContent = state.playing ? 'Pause' : 'Play'; $('playPause').classList.toggle('primary', state.playing); };
+  $('downloadReport').onclick=downloadReport;
+  $('openAudit').onclick=()=>{ $('auditModal').classList.add('open'); };
+  $('closeAudit').onclick=()=>{ $('auditModal').classList.remove('open'); };
+  $('auditModal').addEventListener('click',(e)=>{ if(e.target.id==='auditModal') $('auditModal').classList.remove('open'); });
+}
+
+async function main() {
+  wireUI();
+  window.currentRainfall = 0;
+  await loadMetaAndAudits();
+  await runSimulation();
+  tick();
+}
+
+let booted=false;
+async function boot(){ if(booted) return; booted=true; try{ await main(); }catch(err){ console.error(err); alert('Error loading Rahguzar AI: ' + err.message); } }
+map.on('load', () => { add3DBuildings(); boot(); });
+map.on('style.load', () => { add3DBuildings(); if(state.sim){ try{ buildRouteLayers(); renderMarkers(); }catch(e){} } });
+</script>
+</body>
+</html>
