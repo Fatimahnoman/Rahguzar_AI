@@ -1,0 +1,13 @@
+﻿.venv/
+__pycache__/
+.pytest_cache/
+.vscode/
+_backup_hidden/
+*.pyc
+.DS_Store
+Thumbs.db
+.env
+.env.*
+yolov8n.pt
+tests/
+plan/
