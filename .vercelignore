@@ -13,8 +13,12 @@ tests/
 plan/
 api/
 requirements.txt
+requirements*.txt
+pyproject.toml
+uv.lock
 .env.example
 app.py
+api_server.py
 flood_demo_app.py
 flood_routing.py
 safety_audit.py
